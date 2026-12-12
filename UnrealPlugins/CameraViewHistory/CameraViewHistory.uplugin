@@ -1,0 +1,31 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Camera View History",
+	"Description": "ビューポートのカメラの位置と回転の履歴。パースビューとパイロット中のカメラで、[ で 1 つ前に戻し、] でやり直す。",
+	"Category": "Editor",
+	"EnabledByDefault": true,
+	"Modules": [
+		{
+			"Name": "CameraViewHistory",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "LevelSequenceEditor",
+			"Enabled": true
+		}
+	],
+	"CreatedBy": "",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false
+}

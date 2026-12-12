@@ -1,0 +1,11 @@
+﻿{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Viewport Frame Guide",
+  "Description": "すべてのレベルビューポートに、画の範囲の境目を示す細い枠を出すエディター専用のガイド。シーンやカメラは変えません。",
+  "Category": "Editor",
+  "EnabledByDefault": true,
+  "CanContainContent": false,
+  "Modules": [{ "Name": "ViewportFrameGuide", "Type": "Editor", "LoadingPhase": "PostEngineInit" }]
+}

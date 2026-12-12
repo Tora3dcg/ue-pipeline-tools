@@ -1,0 +1,19 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "SD Live Sync",
+	"Description": "Substance 3D Designer の UE Live Sync プラグインが送ったテクスチャーを受け取り、このプロジェクトの対応するテクスチャーを作る・更新します。つながりは各テクスチャーに記録した ID で保つので、UE の中でテクスチャーを移動・改名しても切れません。",
+	"Category": "Editor",
+	"CreatedBy": "FinalAnimation",
+	"EditorOnly": true,
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "SDLiveSync",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"TargetAllowList": ["Editor"]
+		}
+	]
+}

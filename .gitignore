@@ -1,0 +1,16 @@
+# UE build output
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+*.pdb
+# editor backups
+*.bak*
+# Python
+__pycache__/
+*.pyc
+# ue_live_sync runtime files (machine-specific paths)
+SubstanceDesigner/ue_live_sync/state.json
+SubstanceDesigner/ue_live_sync/status.json
+SubstanceDesigner/ue_live_sync/command.json
+SubstanceDesigner/ue_live_sync/config.json

@@ -1,0 +1,108 @@
+﻿diff --git a/a/MayaLiveLinkTimelineTypes.h b/b/MayaLiveLinkTimelineTypes.h
+index d781796..79557e9 100644
+--- a/a/MayaLiveLinkTimelineTypes.h
++++ b/b/MayaLiveLinkTimelineTypes.h
+@@ -189,28 +189,31 @@ struct MAYALIVELINKINTERFACE_API FMayaLiveLinkKeyFrame
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+ 	double Value = 0.0;
+ 
++	// UE 5.8 fix (2026-12-02): explicit defaults, same as the zero-initialized values used before
++	// (matches FRichCurveKey defaults: Linear / Auto / WeightedNone / 0). Removes the
++	// "is not initialized properly" LogClass errors reported by UE 5.8.
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	TEnumAsByte<ELiveLinkInterpMode> InterpMode;
++	TEnumAsByte<ELiveLinkInterpMode> InterpMode = LLIM_Linear;
+ 
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	TEnumAsByte<ELiveLinkTangentMode> TangentMode;
++	TEnumAsByte<ELiveLinkTangentMode> TangentMode = LLTM_Auto;
+ 
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	TEnumAsByte<ELiveLinkTangentWeightMode> TangentWeightMode;
++	TEnumAsByte<ELiveLinkTangentWeightMode> TangentWeightMode = LLTWM_WeightedNone;
+ 
+ 	//MFnAnimCurve::TangentType TangentTypeIn;
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	double TangentAngleIn;
++	double TangentAngleIn = 0.0;
+ 
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	double TangentWeightIn;
++	double TangentWeightIn = 0.0;
+ 
+ 	//MFnAnimCurve::TangentType TangentTypeOut;
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	double TangentAngleOut;
++	double TangentAngleOut = 0.0;
+ 
+ 	UPROPERTY(EditAnywhere, Category="KeyFrame")
+-	double TangentWeightOut;
++	double TangentWeightOut = 0.0;
+ };
+ 
+ USTRUCT(BlueprintType)
+diff --git a/a/SMayaLiveLinkSourceFactory.cpp b/b/SMayaLiveLinkSourceFactory.cpp
+index a761a7d..f5703a2 100644
+--- a/a/SMayaLiveLinkSourceFactory.cpp
++++ b/b/SMayaLiveLinkSourceFactory.cpp
+@@ -30,6 +30,15 @@
+ 
+ #define LOCTEXT_NAMESPACE "MayaLiveLinkSourceFactory"
+ 
++// UE 5.8 fix (2026-12-02): UE 5.8 shows the Live Link "Create ... connection" panel in a modal
++// window (GEditor->EditorAddModalWindow in LiveLinkClientPanelViews.cpp). The engine loop does not
++// tick while it is open, so FApp::GetCurrentTime() stops and the provider list never refreshed.
++// Use the real-time clock instead so the list updates inside the modal window too.
++static double MayaLiveLinkSourceFactoryNow()
++{
++	return FPlatformTime::Seconds();
++}
++
+ struct FMayaLiveLinkSource
+ {
+ 	FProviderPollResultPtr Result;
+@@ -37,7 +46,7 @@ struct FMayaLiveLinkSource
+ 
+ 	FMayaLiveLinkSource(FProviderPollResultPtr InResult)
+ 	: Result(MoveTemp(InResult))
+-	, Time(FApp::GetCurrentTime()) 
++	, Time(MayaLiveLinkSourceFactoryNow())
+ 	{
+ 	}
+ };
+@@ -142,7 +151,7 @@ void SMayaLiveLinkSourceFactory::Construct(const FArguments& Args)
+ 
+ void SMayaLiveLinkSourceFactory::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+ {
+-	if (FApp::GetCurrentTime() - LastUpdateTime > UIRefreshRate)
++	if (MayaLiveLinkSourceFactoryNow() - LastUpdateTime > UIRefreshRate)
+ 	{
+ 		// Get the sources
+ 		Results.Reset();
+@@ -151,7 +160,7 @@ void SMayaLiveLinkSourceFactory::Tick(const FGeometry& AllottedGeometry, const d
+ 		// Remove all sources that took too long to send their presence
+ 		Sources.RemoveAllSwap([this](TSharedPtr<FMayaLiveLinkSource> Source)
+ 		{
+-			return FApp::GetCurrentTime() - Source->Time > 2.0;
++			return MayaLiveLinkSourceFactoryNow() - Source->Time > 2.0;
+ 		});
+ 		
+ 		for (const FProviderPollResultPtr& Result : Results)
+@@ -163,7 +172,7 @@ void SMayaLiveLinkSourceFactory::Tick(const FGeometry& AllottedGeometry, const d
+ 
+ 			if (FoundSource && *FoundSource)
+ 			{
+-				(*FoundSource)->Time = FApp::GetCurrentTime();
++				(*FoundSource)->Time = MayaLiveLinkSourceFactoryNow();
+ 			}
+ 			else
+ 			{
+@@ -186,7 +195,7 @@ void SMayaLiveLinkSourceFactory::Tick(const FGeometry& AllottedGeometry, const d
+ 
+ 		// Refresh the list view with the new sources
+ 		ListView->RequestListRefresh();
+-		LastUpdateTime = FApp::GetCurrentTime();
++		LastUpdateTime = MayaLiveLinkSourceFactoryNow();
+ 	}
+ }
+ 

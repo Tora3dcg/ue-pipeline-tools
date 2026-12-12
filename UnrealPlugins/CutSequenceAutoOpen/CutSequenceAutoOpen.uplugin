@@ -1,0 +1,25 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 3,
+	"VersionName": "2.1",
+	"FriendlyName": "Cut Sequence Auto Open",
+	"Description": "レベルビューポートをカメラに切り替える（ビューポートのカメラのメニュー）と、そのカメラが属するレベルシーケンスを Sequencer で開きます。どのカメラでどのシーケンスを開くかは、Tools > Cut Sequence Auto Open の表で決めます。",
+	"Category": "Editor",
+	"CreatedBy": "Tora3dcg",
+	"EditorOnly": true,
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "CutSequenceAutoOpen",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"TargetAllowList": ["Editor"]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "LevelSequenceEditor",
+			"Enabled": true
+		}
+	]
+}

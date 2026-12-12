@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya Live Link for UE 5.8 使い方</title>
+<meta name="claude:search" content="Autodesk の Unreal Live Link for Maya 2.6.0 の Unreal Engine 側プラグインを UE 5.8 用に直してビルドした版の、入れ方とつなぎ方の説明書。Maya 側の読み込み、送る物の登録、UE の Live Link 窓での接続、物とカメラへの割り当て、困ったときの対処を、実際の画面で順に説明する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた手順書。結論から、短い文で。
+   IDEA: Maya と UE の 2 つの窓を行き来する手順を、実際の画面に番号付きの枠を重ねて案内する。
+   COLOUR and TYPE: 炭色の帯、Maya の青緑と UE の青、枠は珊瑚色。Noto Sans JP。
+   LAYOUT: 1 カラムの手順。図の下に番号の説明。狭い画面でも図は全幅。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#17191d,#e8e9ed);--mute:light-dark(#585d68,#a3a8b3);--line:light-dark(#e2e4e9,#2b2e35);--panel:light-dark(#f3f4f7,#1b1d21);--ue:light-dark(#0060c2,#5aaaff);--maya:light-dark(#007a78,#3cc8c4);--call:#ff3d6e;--red:light-dark(#c4262d,#ff6b70);--grn:light-dark(#1f7a35,#5fd57a);--code:light-dark(#f1f2f5,#1d2025)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans JP",system-ui,"Yu Gothic UI","Hiragino Sans",sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{background:#1c1d20;color:#eef0f3;padding:clamp(28px,4vw,56px) 0 clamp(26px,3vw,44px)}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.08;font-weight:900;margin:0 0 14px;text-wrap:balance}
+.hero .lead{font-size:17px;max-width:46em;margin:0 0 16px;color:#d6d9df}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0;list-style:none}
+.chips li{border:1px solid #3b3e45;border-radius:999px;padding:2px 12px;font-size:14px;color:#cdd0d6}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:#27292e;border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.6;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0a6fd8;color:#fff;font-weight:700;font-size:14px;margin-right:8px}
+.steps li .who{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-left:4px}
+.who.m{background:#0f4d4c;color:#bff4f2}.who.u{background:#123f73;color:#cfe5ff}
+nav.toc{background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav.toc .wrap{display:flex;gap:4px 16px;overflow-x:auto;white-space:nowrap;padding-block:8px;scrollbar-width:none}
+nav.toc .wrap::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;color:var(--ue);text-decoration:none;font-size:14px;padding:8px 0}
+nav.toc a:hover{text-decoration:underline}
+@media(min-width:900px){nav.toc{position:sticky;top:0}nav.toc .wrap{flex-wrap:wrap}}
+section{padding:clamp(30px,4vw,54px) 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h2 .tag{font-size:14px;font-weight:700;border-radius:5px;padding:2px 8px;vertical-align:middle;margin-left:8px}
+.tag.m{background:var(--maya);color:#fff}.tag.u{background:var(--ue);color:#fff}
+h3{font-size:18px;line-height:1.4;margin:30px 0 8px}
+p{margin:0 0 12px;max-width:44em}
+a{color:var(--ue)}
+code,pre{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.6;margin:8px 0 14px}
+figure{margin:16px 0 26px}
+.shot{position:relative;margin-top:14px;border-radius:8px;box-shadow:0 0 0 1px var(--line),0 6px 22px rgba(0,0,0,.18)}
+.shot img{display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in}
+.narrow{max-width:620px}.small{max-width:340px}.mid{max-width:820px}
+.hl{position:absolute;border:3px solid var(--call);border-radius:6px;box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+.hl::after{content:attr(data-n);position:absolute;left:-14px;top:-14px;width:26px;height:26px;border-radius:50%;background:var(--call);color:#fff;font:700 14px/26px "Noto Sans JP",sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.hl.lf::after{left:-33px;top:50%;margin-top:-13px}
+.hl.rt::after{left:calc(100% + 7px);top:50%;margin-top:-13px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:52em}
+ol.key{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;counter-reset:k}
+ol.key li{position:relative;padding-left:36px;max-width:46em;counter-increment:k}
+ol.key li::before{content:counter(k);position:absolute;left:0;top:3px;width:24px;height:24px;border-radius:50%;background:var(--call);color:#fff;font-weight:700;font-size:13px;line-height:24px;text-align:center}
+ol.do{list-style:none;padding:0;margin:0;counter-reset:d}
+ol.do>li{counter-increment:d;position:relative;padding-left:46px;margin:0 0 28px}
+ol.do>li::before{content:counter(d);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:900;text-align:center;line-height:32px}
+ul.plain{margin:6px 0 12px;padding-left:1.2em;max-width:46em}
+ul.plain li{margin:4px 0}
+.note{background:var(--panel);border-radius:10px;padding:12px 16px;margin:14px 0;max-width:46em;font-size:15px}
+.note p:last-child{margin:0}
+.warn{border-left:4px solid var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 14px}
+th,td{border-bottom:1px solid var(--line);padding:10px 14px 10px 0;text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:700}
+.red{color:var(--red)}.grn{color:var(--grn)}
+details{border-bottom:1px solid var(--line);padding:12px 0;max-width:52em}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+details p,details ul{margin:10px 0 4px}
+#lb{position:fixed;inset:0;background:rgba(10,10,12,.93);z-index:50;overflow:auto;padding:64px 12px 16px}
+#lb[hidden]{display:none}
+#lb img{display:block;margin:0 auto;max-width:none}
+#lbx{position:fixed;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:26px;line-height:44px;cursor:pointer}
+#lbx:focus-visible,nav.toc a:focus-visible,summary:focus-visible{outline:3px solid var(--ue);outline-offset:2px}
+footer{padding:28px 0 52px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.hl{animation:pulse 1.6s ease-in-out 2}}
+@keyframes pulse{50%{box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 0 8px rgba(255,61,110,.35)}}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.hl{border-width:2px}.hl::after{width:20px;height:20px;font-size:12px;line-height:20px;left:-10px;top:-10px}.hl.lf::after{left:-25px;margin-top:-10px}.hl.rt::after{left:calc(100% + 4px);margin-top:-10px}ol.do>li{padding-left:0;padding-top:40px}table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Maya Live Link for UE 5.8 使い方</h1>
+    <p class="lead">Maya で動かした物やカメラを、その場で Unreal Engine 5.8 のビューに映すための道具です。Autodesk 公式の「Unreal Live Link for Maya 2.6.0」は UE 5.5 までの対応です。その UE 側のプラグインを、UE 5.8 で動くように直してビルドしました（Autodesk の公式版ではありません）。</p>
+    <ul class="chips"><li>Maya 側：公式 2.6.0 のまま</li><li>UE 側：5.8 用に直した版</li><li>UE 5.8.2 で確認</li><li>Windows 64bit</li><li>エディター専用</li></ul>
+    <p class="lead" style="font-size:15px;margin-top:4px">2026-12-12 に、UE 5.8.2 と Maya 2026.3（同じ PC）で、Maya の物とカメラが UE でも同じ位置・向き・焦点距離で動くことを確かめました（<a href="#checked" style="color:#9cc8ff">確かめたこと</a>）。</p>
+    <ol class="steps">
+      <li><span class="who m">Maya</span> 公式の Live Link 2.6.0 を入れる</li>
+      <li><span class="who u">UE</span> プロジェクトの Plugins に MayaLiveLink を置く</li>
+      <li><span class="who m">Maya</span> Live Link を読み込み、送る物を登録する</li>
+      <li><span class="who u">UE</span> Maya をつなぎ、物やカメラに割り当てる</li>
+    </ol>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目次"><div class="wrap">
+  <a href="#env">用意するもの</a><a href="#maya-install">Maya 側を入れる</a><a href="#ue-install">UE 側を入れる</a><a href="#maya-load">Maya で読み込む</a><a href="#maya-add">送る物を登録</a><a href="#ue-connect">UE でつなぐ</a><a href="#ue-bind">物に割り当てる</a><a href="#faq">困ったとき</a><a href="#changes">直したところ</a><a href="#checked">確かめたこと</a><a href="#zip">ZIP の中身</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="env">
+  <h2>用意するもの</h2>
+  <table>
+    <thead><tr><th>もの</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>Unreal Engine</td><td>5.8（エピックのランチャー版）。この ZIP の dll は UE 5.8.2 でビルドしたものです。</td></tr>
+      <tr><td>Maya</td><td>2023・2024・2025・2026 のどれか（Maya 側のプラグインの対応範囲）。確かめたのは Maya 2026.3 です。</td></tr>
+      <tr><td>Maya 側のプラグイン</td><td>Autodesk の「Unreal Live Link 2.6 for Autodesk Maya」（無料）。各自で Autodesk のサイトから入れます。この ZIP には入っていません。</td></tr>
+      <tr><td>UE 側のプラグイン</td><td>この ZIP の <code>MayaLiveLink</code> フォルダー。</td></tr>
+      <tr><td>PC</td><td>Windows 64bit。Maya と UE を同じ PC で動かします。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="maya-install">
+  <h2>Maya 側を入れる <span class="tag m">Maya</span></h2>
+  <ol class="do">
+    <li>
+      <p>Autodesk のページを開き、<b>Get</b> から入手します（無料。Autodesk アカウントでのサインインと、利用規約への同意が要ります）。</p>
+      <p><a href="https://marketplace.autodesk.com/apps/9e6664b5-6cb1-44d4-8c44-2c465a7677f6">Unreal® Live Link 2.6 for Autodesk® Maya® UE 5.5.4（Autodesk Marketplace）</a></p>
+      <p>ページの題名に「UE 5.5.4」と出ていますが、これで合っています。Maya 側はこの 2.6.0 のまま使います。</p>
+    </li>
+    <li>
+      <p>落とした <code>UnrealLiveLinkForMaya-2.6.0.msi</code> を開いて入れます。入り先は <code>C:\ProgramData\Autodesk\ApplicationPlugins\UnrealLiveLinkForMaya</code> です。</p>
+    </li>
+    <li>
+      <p>入れ終わると、Unreal Engine 本体にプラグインを入れるための窓（<code>MayaLiveLinkUPluginInstaller</code>）が開きます。<b>UE 5.8 には使わないので、何も選ばずに閉じてください。</b>UE 5.8 には、次の「UE 側を入れる」で、この ZIP の物を入れます。</p>
+      <div class="note"><p>この窓は、Unreal Engine 本体のフォルダー（<code>Engine\Plugins</code>）に公式版（UE 5.5 用）のプラグインを入れるためのものです。UE 5.8 用ではありません。</p></div>
+    </li>
+  </ol>
+</section>
+
+<section id="ue-install">
+  <h2>UE 側を入れる <span class="tag u">UE</span></h2>
+  <ol class="do">
+    <li>
+      <p>使う UE 5.8 のプロジェクトのフォルダー（<code>.uproject</code> がある所）に、<code>Plugins</code> フォルダーが無ければ作ります。</p>
+    </li>
+    <li>
+      <p>ZIP の中の <code>MayaLiveLink</code> フォルダーを、フォルダーごと <code>Plugins</code> の中に置きます。</p>
+<pre>MyProject\
+  MyProject.uproject
+  Plugins\
+    MayaLiveLink\
+      MayaLiveLink.uplugin
+      Binaries\
+      Resources\
+      Source\</pre>
+      <figure class="mid">
+        <div class="shot"><img src="e01_plugin_folder.png" alt="エクスプローラーで Plugins\MayaLiveLink を開いたところ。Binaries・Resources・Source のフォルダーと MayaLiveLink.uplugin が並ぶ" width="1419" height="290"></div>
+        <figcaption><code>Plugins\MayaLiveLink</code> を開いて、この 4 つが見えれば置き方は合っています。<code>Plugins\MayaLiveLink\MayaLiveLink\…</code> のように 1 段深くならないようにしてください。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>UE 5.8 でプロジェクトを開きます。メニュー <b>Edit → Plugins</b> を開き、上の検索欄に <code>Maya</code> と入れて、<b>Maya Live Link</b>（Version 2.6.0）にチェックが入っているかを見ます。入っていなければチェックを入れ、出てくる案内に従って UE を開き直します。</p>
+      <figure class="narrow">
+        <div class="shot"><img src="u01_edit_plugins.png" alt="UE の Edit メニュー。いちばん下に Plugins がある" width="930" height="830">
+          <i class="hl" data-n="1" style="left:23%;top:1.5%;width:10.2%;height:5.8%"></i>
+          <i class="hl" data-n="2" style="left:27%;top:89.3%;width:70%;height:7.5%"></i>
+        </div>
+        <figcaption>① Edit。② いちばん下の Plugins。</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="u02_plugins_maya.png" alt="Plugins の窓。検索欄に Maya と入れると Maya Live Link が 1 件出て、左のチェックが入っている。右に Version 2.6.0" width="1946" height="300">
+          <i class="hl" data-n="1" style="left:13%;top:23%;width:81%;height:13%"></i>
+          <i class="hl" data-n="2" style="left:27%;top:48%;width:23%;height:20%"></i>
+          <i class="hl" data-n="3" style="left:90.3%;top:46%;width:7.4%;height:13%"></i>
+        </div>
+        <figcaption>① 検索欄に <code>Maya</code>。② Maya Live Link の左にチェックが入っていれば有効です。③ Version 2.6.0 と出ます。</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section id="maya-load">
+  <h2>Maya で Live Link を読み込む <span class="tag m">Maya</span></h2>
+  <ol class="do">
+    <li>
+      <p>Maya のメニュー <b>Windows → Settings/Preferences → Plug-in Manager</b> を開き、上の検索欄に <code>Unreal</code> と入れます。</p>
+      <figure class="narrow">
+        <div class="shot"><img src="m01_pluginmgr_before.png" alt="Maya の Plug-in Manager。検索欄に Unreal と入れ、MayaUnrealLiveLinkPlugin_5_5.mll と MayaUnrealLiveLinkPluginUI.py の 2 行が出ている。Loaded にチェックが無い" width="721" height="450">
+          <i class="hl" data-n="1" style="left:7.5%;top:14.5%;width:89%;height:6.5%"></i>
+          <i class="hl lf" data-n="2" style="left:42.2%;top:40.5%;width:12.5%;height:10.5%"></i>
+        </div>
+        <figcaption>① 検索欄に <code>Unreal</code>。② <code>MayaUnrealLiveLinkPlugin_5_5.mll</code> と <code>MayaUnrealLiveLinkPluginUI.py</code> の 2 行が出ます。この画面では、まだ読み込まれていません。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>2 行とも <b>Loaded</b> にチェックを入れます。毎回入れるのが手間なら、<b>Auto load</b> にもチェックを入れておくと、次に Maya を開いたときから自動で読み込まれます。</p>
+      <figure class="narrow">
+        <div class="shot"><img src="m02_pluginmgr_loaded.png" alt="同じ Plug-in Manager で、2 行とも Loaded にチェックが入った状態" width="721" height="450">
+          <i class="hl lf" data-n="1" style="left:42.2%;top:40.5%;width:12.5%;height:10.5%"></i>
+          <i class="hl rt" data-n="2" style="left:54.5%;top:40.5%;width:12.5%;height:10.5%"></i>
+        </div>
+        <figcaption>① 2 行とも Loaded にチェック。② Auto load は好みで（この画面では入れていません）。</figcaption>
+      </figure>
+      <div class="note"><p>インストーラーの設定では自動で読み込む指定になっていますが、確かめた PC では Maya を開き直したあと読み込まれていませんでした。Live Link が使えないときは、まずここを見てください。</p></div>
+    </li>
+  </ol>
+</section>
+
+<section id="maya-add">
+  <h2>送る物を登録する <span class="tag m">Maya</span></h2>
+  <ol class="do">
+    <li>
+      <p>Maya のメニュー <b>File → Unreal Live Link</b> を押すと、Live Link の窓が開きます。</p>
+      <figure class="small">
+        <div class="shot"><img src="m03_file_menu.png" alt="Maya の File メニュー。Export Selection の下に Unreal Live Link がある" width="319" height="842"></div>
+        <figcaption>File メニューの <b>Export Selection…</b> の下にあります。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>Maya で送りたい物（物・カメラ・ジョイントの根元など）を選び、窓の <b>Add Selection</b> を押します。表に 1 行ずつ並びます。</p>
+            <figure class="mid">
+        <div class="shot"><img src="m04_ll_window_empty.png" alt="Maya の Unreal Live Link の窓。左上に Add Selection、右上に No Connection、表は空" width="814" height="564">
+          <i class="hl" data-n="1" style="left:1%;top:7%;width:15.5%;height:5.4%"></i>
+          <i class="hl lf" data-n="2" style="left:83%;top:1%;width:16.5%;height:4.6%"></i>
+        </div>
+        <figcaption>① Add Selection。② 右上は UE とつながるまで <b>No Connection</b> のままです。</figcaption>
+      </figure>
+      <p>登録した物は、表に 1 行ずつ並びます（並んだ様子は、次の「UE でつなぐ」の 6 の画面にあります）。</p>
+    </li>
+  </ol>
+</section>
+
+<section id="ue-connect">
+  <h2>UE で Maya をつなぐ <span class="tag u">UE</span></h2>
+    <p>Maya の Live Link の窓を開いたまま、UE 側で行います。</p>
+  <ol class="do">
+    <li>
+      <p>メニュー <b>Window → Virtual Production → Live Link</b> を押すと、Live Link の窓が開きます。</p>
+      <figure class="mid">
+        <div class="shot"><img src="u03_window_livelink.png" alt="UE の Window メニューから Virtual Production を開き、右に Live Link が出ている" width="1200" height="620">
+          <i class="hl" data-n="1" style="left:25.5%;top:1.8%;width:12.2%;height:8%"></i>
+          <i class="hl" data-n="2" style="left:25.7%;top:74.4%;width:52.5%;height:7.6%"></i>
+          <i class="hl" data-n="3" style="left:78.3%;top:74.4%;width:19%;height:13.3%"></i>
+        </div>
+        <figcaption>① Window。② Virtual Production。③ Live Link。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>開いた窓の左上の <b>+ Add</b> を押します。</p>
+      <figure>
+        <div class="shot"><img src="u04_ll_window_empty.png" alt="Live Link の窓。まだ何もつないでいないので一覧が空" width="2012" height="780">
+          <i class="hl" data-n="1" style="left:1.6%;top:20.2%;width:7.2%;height:6.8%"></i>
+        </div>
+        <figcaption>① + Add。まだ何もつないでいないので、一覧は空です。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>出てきた一覧の <b>Maya Live Link</b> を押します。</p>
+      <figure class="mid">
+        <div class="shot"><img src="u05_ll_add_maya.png" alt="+ Add を押すと LIVE LINK SOURCES の下に Maya Live Link と Message Bus Source が出る" width="1100" height="500">
+          <i class="hl" data-n="1" style="left:6.5%;top:54.8%;width:44%;height:9%"></i>
+        </div>
+        <figcaption>① Maya Live Link。このプラグインが読み込まれていないと、この行は出ません。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>「Create Maya Live Link connection」の窓に、Maya が 1 行出ます。<b>その行を 1 回押すと、その場でつながります</b>（OK ボタンはありません）。押したら、右上の × で窓を閉じます。</p>
+      <figure class="small" style="max-width:420px">
+        <div class="shot"><img src="u06_create_connection.png" alt="Create Maya Live Link connection の窓。Type が Maya Live Link MessageBus、Machine Name が A の行が 1 つある" width="615" height="476">
+          <i class="hl" data-n="1" style="left:0.8%;top:24.6%;width:98.4%;height:9%"></i>
+          <i class="hl" data-n="2" style="left:88%;top:1.5%;width:9.8%;height:9.5%"></i>
+        </div>
+        <figcaption>① この行を押す。Machine Name には Maya を動かしている PC の名前が出ます（この画面では A）。② 押したら × で閉じる。</figcaption>
+      </figure>
+      <div class="note"><p>行が出ないときは、Maya で Live Link が読み込まれているか、Maya の Live Link の窓が開いているかを見てください（<a href="#faq">困ったとき</a>）。</p></div>
+    </li>
+    <li>
+      <p>Live Link の窓の <b>Sources</b> に <b>Maya Live Link MessageBus</b> が入り、その下に Maya で登録した物が並びます。</p>
+      <figure>
+        <div class="shot"><img src="u07_ll_connected.png" alt="Sources に Maya Live Link MessageBus が入り、下に EditorActiveCamera・LL_TestCam・LL_TestCube が並ぶ。右端は黄色の注意マーク" width="2012" height="780">
+          <i class="hl" data-n="1" style="left:2%;top:39.8%;width:96%;height:5%"></i>
+          <i class="hl" data-n="2" style="left:4.5%;top:45%;width:17%;height:15.2%"></i>
+          <i class="hl lf" data-n="3" style="left:87.5%;top:45%;width:11.8%;height:15.2%"></i>
+        </div>
+        <figcaption>① Maya のつなぎ。② Maya で登録した物（この例では、カメラ <code>LL_TestCam</code> と箱 <code>LL_TestCube</code>。<code>EditorActiveCamera</code> は Maya の今のビューのカメラで、自動で出ます）。③ 種類（Camera／Transform）と状態。Maya が止まっている間は黄色の注意マークです。</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="u08_ll_receiving.png" alt="同じ一覧で、右端のマークが緑のチェックになっている" width="2012" height="780">
+          <i class="hl lf" data-n="1" style="left:87.5%;top:45%;width:11.8%;height:15.2%"></i>
+        </div>
+        <figcaption>① Maya で再生すると、緑のチェックに変わります。動きが届いている印です。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>Maya の Live Link の窓の右上が <b>Connected</b> に変わっていれば、つながっています。</p>
+      <figure class="mid">
+        <div class="shot"><img src="m05_ll_window_connected.png" alt="Maya の Unreal Live Link の窓。表に LL_TestCube と LL_TestCam の 2 行が並び、右上が Connected" width="814" height="564">
+          <i class="hl" data-n="1" style="left:1.2%;top:18.6%;width:97.6%;height:12%"></i>
+          <i class="hl lf" data-n="2" style="left:86.5%;top:0.6%;width:12.8%;height:5.2%"></i>
+        </div>
+        <figcaption>① Add Selection で登録した物。② Connected。</figcaption>
+      </figure>
+    </li>
+    <li id="scrub">
+      <p><b>おすすめの設定：</b>Maya を止めたままコマを動かしたときにも UE を付いてこさせるには、Live Link の窓で <b>Maya Live Link MessageBus</b> の行を押し、下に出る設定で次の 2 つを変えます。</p>
+      <ul class="plain">
+        <li><b>Evaluation Mode</b> を <b>Latest</b> にする（最初は Engine Time）</li>
+        <li><b>Enable Frame Resequencing</b> のチェックを外す（最初は入っています）</li>
+      </ul>
+      <figure>
+        <div class="shot"><img src="u13a_source_row.png" alt="Live Link の窓で Maya Live Link MessageBus の行を選んだところ" width="1500" height="250">
+          <i class="hl" data-n="1" style="left:0.5%;top:61.5%;width:99%;height:10%"></i>
+        </div>
+        <figcaption>① Maya Live Link MessageBus の行を押す。</figcaption>
+      </figure>
+      <figure class="mid">
+        <div class="shot"><img src="u13b_source_settings.png" alt="窓の下の設定。Evaluation Mode が Latest、Enable Frame Resequencing のチェックが外れている" width="900" height="260">
+          <i class="hl" data-n="2" style="left:1.5%;top:25.5%;width:80.5%;height:12%"></i>
+          <i class="hl" data-n="3" style="left:1.5%;top:56.5%;width:69%;height:12.5%"></i>
+        </div>
+        <figcaption>窓の下に設定が出ます。② Evaluation Mode を Latest。③ Enable Frame Resequencing のチェックを外す。</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>設定</th><th>Maya で再生したとき</th><th>Maya を止めて 1 コマ動かしたとき</th></tr></thead>
+        <tbody>
+          <tr><td>最初のまま（Engine Time・チェックあり）</td><td class="grn">付いてくる</td><td class="red">付いてこない（Maya を 12 コマ目にしても、UE は前の 30 コマ目のまま）</td></tr>
+          <tr><td>Latest・チェックあり</td><td>（試していません）</td><td class="red">1 回遅れる（Maya 36 → UE は 1 つ前の 12、Maya 40 → UE は 36）</td></tr>
+          <tr><td><b>Latest・チェックなし</b></td><td class="grn">付いてくる</td><td class="grn">その場で同じになる（下の「確かめたこと」の数字）</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><p>UE を閉じて開き直したときに、この設定と Maya のつなぎが残るかは、確かめていません。開き直したら Live Link の窓を開き、Sources に Maya があるか、この 2 つの設定がどうなっているかを見てください。無ければ 1 からやり直します。</p></div>
+    </li>
+  </ol>
+</section>
+
+<section id="ue-bind">
+  <h2>UE の物やカメラに割り当てる <span class="tag u">UE</span></h2>
+    <p>Live Link の窓に出ているだけでは、UE の物は動きません。動かしたい物に <b>Live Link Controller</b> を足して、どれを受け取るか（Subject）を選びます。</p>
+  <ol class="do">
+    <li>
+      <p>レベルに置いた物（箱・カメラなど）を選び、<b>Details</b> の <b>+ Add</b> を押して、検索欄に <code>Live Link</code> と入れ、<b>Live Link Controller</b> を押します。</p>
+      <figure class="mid">
+        <div class="shot"><img src="u09_add_controller.png" alt="Details の + Add を押し、検索欄に Live Link と入れると、Live Link Broadcast・Live Link Controller・Live Link Skeletal Animation が出る" width="960" height="600">
+          <i class="hl" data-n="1" style="left:44.8%;top:13.4%;width:14.6%;height:7.2%"></i>
+          <i class="hl" data-n="2" style="left:45.4%;top:21.4%;width:51.6%;height:7.6%"></i>
+          <i class="hl" data-n="3" style="left:46.6%;top:40.4%;width:30%;height:5.8%"></i>
+        </div>
+        <figcaption>① + Add。② 検索欄に <code>Live Link</code>。③ Live Link Controller。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>Details の上の一覧に <b>LiveLinkComponentController</b> が足されます。それを押して選び、下の <b>Subject Representation</b> の欄（最初は None）を押すと、Live Link の窓に出ている物の一覧が開きます。動かしたい物を押します。</p>
+      <figure class="mid">
+        <div class="shot"><img src="u10_subject_pick.png" alt="Subject Representation の欄を押すと、EditorActiveCamera（Camera）・LL_TestCam（Camera）・LL_TestCube（Transform）の一覧が開く" width="900" height="450">
+          <i class="hl" data-n="1" style="left:31%;top:16.8%;width:28%;height:13.8%"></i>
+          <i class="hl" data-n="2" style="left:32.4%;top:70.4%;width:65%;height:8.8%"></i>
+        </div>
+        <figcaption>① Subject Representation の欄。② 受け取る物（この例では箱なので <code>LL_TestCube</code>）。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>選ぶと、種類に合った動かし方が自動で入ります。箱などは <b>Transform Role</b> に <b>Live Link Transform Controller</b>、カメラは <b>Camera Role</b> に <b>Live Link Camera Controller</b> です。自分で選ぶ必要はありません。</p>
+      <figure class="narrow" style="max-width:460px">
+        <div class="shot"><img src="u11_subject_set.png" alt="箱の Details。LiveLinkComponentController1 を選び、Subject Representation が LL_TestCube と Transform Role、Role Controllers の Transform Role が Live Link Transform Controller" width="800" height="1100">
+          <i class="hl" data-n="1" style="left:3.6%;top:23.3%;width:90.4%;height:4.8%"></i>
+          <i class="hl" data-n="2" style="left:36.6%;top:53.5%;width:32%;height:5.8%"></i>
+          <i class="hl" data-n="3" style="left:37.4%;top:83.7%;width:43%;height:5.2%"></i>
+        </div>
+        <figcaption>箱の場合。① 足した LiveLinkComponentController。② 選んだ物（LL_TestCube・Transform Role）。③ 自動で入った Live Link Transform Controller。</figcaption>
+      </figure>
+      <figure class="narrow" style="max-width:460px">
+        <div class="shot"><img src="u14_cam_subject.png" alt="カメラの Details。Subject Representation が LL_TestCam と Camera Role、Role Controllers の Camera Role が Live Link Camera Controller" width="800" height="1200">
+          <i class="hl" data-n="1" style="left:36.2%;top:49%;width:31.8%;height:5.4%"></i>
+          <i class="hl" data-n="2" style="left:37.4%;top:81.2%;width:43.6%;height:4.8%"></i>
+        </div>
+        <figcaption>カメラ（Cine Camera Actor）の場合。① LL_TestCam・Camera Role。② 自動で入った Live Link Camera Controller。位置・向きに加えて、焦点距離も Maya と同じになります。</figcaption>
+      </figure>
+    </li>
+    <li>
+      <p>Maya で再生するか、コマを動かすと、UE の物が同じように動きます。</p>
+      <figure class="mid">
+        <div class="shot"><img src="u12_cube_moves.png" alt="UE のビュー 2 枚。上は Maya 1 コマ目で箱が X 0・Yaw 0、下は Maya 20 コマ目で箱が X 137.97・Yaw -148.70 に動いて回っている" width="1222" height="1174"></div>
+        <figcaption>上が Maya の 1 コマ目、下が 20 コマ目のときの UE の箱です。数値は下の「確かめたこと」にあります。</figcaption>
+      </figure>
+      <div class="note">
+        <p><b>軸の向き：</b>Maya は Y が上、UE は Z が上です。確かめた値では、UE の X ＝ Maya の X、UE の Y ＝ Maya の Z、UE の Z ＝ Maya の Y、UE の Yaw ＝ Maya の Rotate Y の符号を逆にした値でした。長さの単位はどちらも cm のままです（Maya の単位が cm の場合）。</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section id="faq">
+  <h2>困ったとき</h2>
+  <details open>
+    <summary>UE の「Maya Live Link」の窓に、Maya が出てこない</summary>
+    <ul class="plain">
+      <li>Maya で Live Link が読み込まれているかを見ます（<a href="#maya-load">Maya で読み込む</a>）。Maya の File メニューに「Unreal Live Link」が無ければ、読み込まれていません。</li>
+      <li>Maya と UE を同じ PC で動かしているかを見ます（確かめたのは同じ PC だけです）。</li>
+      <li>Windows のファイアウォール（「Windows セキュリティ」→「ファイアウォールとネットワーク保護」→「ファイアウォールによるアプリケーションの許可」）で、<code>maya.exe</code> と UE 5.8 の <code>UnrealEditor.exe</code> が許可されているかを見ます。Maya と UE は UDP の 6666 番（230.0.0.1）で互いを探します。確かめた PC では、この 2 つが受信を許可されていました。</li>
+      <li>公式の 5.5 用のプラグインを UE 5.8 に入れると、この窓の一覧が空のままになります。この ZIP の版を使ってください（<a href="#changes">直したところ</a>）。</li>
+    </ul>
+  </details>
+    <details>
+    <summary>Live Link の窓の右端が黄色の注意マークのまま</summary>
+    <p>Maya が止まっていて、新しい動きが届いていない間は黄色です。Maya で再生すると緑のチェックに変わります（<a href="#ue-connect">UE でつなぐ</a> の 5）。止まっている間、窓の下に「Can't evaluate frame for '（名前）'. No data was available.」と出ることがありますが、同じ理由です。</p>
+  </details>
+  <details>
+    <summary>Maya を止めたまま 1 コマ動かしても、UE が動かない・1 回遅れる</summary>
+    <p>Live Link の窓で、Maya のつなぎの <b>Evaluation Mode</b> を <b>Latest</b> にし、<b>Enable Frame Resequencing</b> のチェックを外してください（<a href="#scrub">おすすめの設定</a>）。</p>
+  </details>
+  <details>
+    <summary>Live Link の窓では緑なのに、UE の物が動かない</summary>
+    <ul class="plain">
+      <li>動かしたい物に Live Link Controller を足したか、Subject Representation で正しい物を選んだかを見ます（<a href="#ue-bind">物に割り当てる</a>）。</li>
+      <li>同じ Details の <b>Evaluate Live Link</b> にチェックが入っているかを見ます。</li>
+      <li>種類が合っているかを見ます。カメラの Subject（Camera）は Cine Camera Actor に、物の Subject（Transform）は箱などの物に割り当てます。</li>
+    </ul>
+  </details>
+  <details>
+    <summary>UE を開くと「別のバージョンでビルドされたモジュール」と出て読み込めない</summary>
+    <p>この ZIP の dll は UE 5.8.2（ランチャー版）でビルドしています。dll の BuildId は <code>55116800</code> で、UE 5.8.2 の <code>Engine\Build\Build.version</code> の CompatibleChangelist と同じ番号です。お使いの UE 5.8 でこの番号が違うときは、同じフォルダーの <code>Source</code> から作り直してください（Visual Studio 2022 が要ります）。</p>
+<pre>"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin ^
+  -Plugin="（ZIP を展開した場所）\MayaLiveLink\MayaLiveLink.uplugin" ^
+  -Package="C:\Temp\MLL" -HostPlatforms=Win64 -NoTargetPlatforms</pre>
+    <p>出来上がった <code>C:\Temp\MLL</code> の中身を、プロジェクトの <code>Plugins\MayaLiveLink</code> に置き換えます。出力先のパスが長いと Windows のパスの長さの上限（260 文字）で失敗するので、短い場所を指定してください。</p>
+  </details>
+  <details>
+    <summary>うまくいかないときに送ってほしいもの</summary>
+    <p>UE の <b>Window → Output Log</b> の中身と、Live Link の窓の下に出ているメッセージ、Maya の Script Editor の中身です。</p>
+  </details>
+</section>
+
+<section id="changes">
+  <h2>直したところ（公式 2.6.0 からの違い）</h2>
+  <p>直したのは UE 側のプラグインの 2 か所だけです。Maya 側は公式のままです。差分は ZIP の <code>CHANGES_UE5.8.patch</code> にあります。</p>
+  <table>
+    <thead><tr><th>ファイル</th><th>直した内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>Source/MayaLiveLink/Private/SMayaLiveLinkSourceFactory.cpp</code></td><td>UE 5.8 では Live Link の「接続を作る」窓が、閉じるまでほかが止まる窓（モーダル）になりました。そのあいだ UE の時計が止まり、公式版では Maya の一覧が一度も更新されず、空のままになります。実時間の時計を使うように直しました（5 か所）。</td></tr>
+      <tr><td><code>Source/MayaLiveLinkInterface/Public/Roles/MayaLiveLinkTimelineTypes.h</code></td><td>キーの入れ物の 7 項目に初期値を書きました。UE 5.8 の起動時に出ていた「… is not initialized properly」のエラー 14 件が出なくなります（中身は前もゼロで、動きは同じです）。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="checked">
+  <h2>確かめたこと・まだのこと</h2>
+    <p>2026-12-12、Windows 11 の 1 台の PC で、UE 5.8.2（ランチャー版）と Maya 2026.3 を動かして確かめました。UE は確かめ用の空のプロジェクトに、この ZIP と同じ dll（中身が一致することを確かめ済み）を入れて使いました。</p>
+  <h3>確かめたこと</h3>
+  <ul class="plain">
+    <li>UE 5.8.2 でプラグインが読み込まれる。UE の Output Log に、このプラグインからの警告・エラーは出ていない。</li>
+    <li>UE の Live Link の窓から Maya につながり、Maya で登録した物（Transform）とカメラ（Camera）が出る。Maya 側は Connected になる。</li>
+    <li>Maya で再生すると、Live Link Controller を付けた UE の箱とカメラが付いてくる。</li>
+    <li>Maya を止めてコマを動かしたとき（おすすめの設定のあと）、UE の値が Maya と同じになる（下の表）。</li>
+  </ul>
+  <table>
+    <thead><tr><th>Maya のコマ</th><th>Maya の値</th><th>UE の値</th></tr></thead>
+    <tbody>
+      <tr><td>箱 1 コマ目</td><td>Translate X 0、Rotate Y 0</td><td>X 0、Yaw 0</td></tr>
+      <tr><td>箱 20 コマ目</td><td>Translate X 137.967、Rotate Y 148.696</td><td>X 137.967、Yaw -148.696</td></tr>
+      <tr><td>箱 44 コマ目</td><td>Translate X 11.111、Rotate Y 330</td><td>X 11.111、Yaw 30（-330 と同じ向き）</td></tr>
+      <tr><td>カメラ 20 コマ目</td><td>位置 (0, 150, 528.372)、Rotate X -10、焦点距離 35mm</td><td>位置 (0, 528.372, 150)、Pitch -10、焦点距離 35mm</td></tr>
+    </tbody>
+  </table>
+  <h3>まだ確かめていないこと</h3>
+  <ul class="plain">
+    <li>ジョイント（骨）の動きを UE のスケルタルメッシュに流すこと（Live Link Skeletal Animation など）。</li>
+    <li>Maya の窓の Link／Bake（アニメーションシーケンスやレベルシーケンスへの書き出し）、タイムラインの同期。</li>
+    <li>UE を開き直したときに、つなぎと設定が残るか。</li>
+    <li>別々の PC どうしでの接続。Maya 2023〜2025。</li>
+  </ul>
+</section>
+
+<section id="zip">
+  <h2>ZIP の中身とライセンス</h2>
+    <pre>MayaLiveLink_UE5.8_v2.6.0-ue58fix1\
+  MayaLiveLink\            … UE のプロジェクトの Plugins に置くフォルダー
+    MayaLiveLink.uplugin
+    Binaries\Win64\        … UE 5.8.2 でビルドした dll（3 つ）
+    Resources\
+    Source\                … 元のソース＋直した 2 か所
+  Manual\index.html        … この説明書（画像つき）
+  README_ja.txt            … 短い説明
+  LICENSE.md               … 元のライセンス（MIT）
+  CHANGES_UE5.8.patch      … 公式 2.6.0 からの差分</pre>
+  <ul class="plain">
+    <li>中身は Windows（Win64）・エディター用だけです。デバッグ用の .pdb は入れていません。</li>
+    <li>元のソースは Autodesk の MIT ライセンスです（<code>LICENSE.md</code>）。配り直すときは <code>LICENSE.md</code> を付けたままにしてください。</li>
+    <li>この版で直した部分（<code>CHANGES_UE5.8.patch</code>）も MIT ライセンスです（Copyright (c) 2026 Tora3dcg。条文は <code>LICENSE.md</code> と同じ）。</li>
+    <li>Maya 側のプラグイン（Autodesk の配布物）は入っていません。各自で入手してください（<a href="#maya-install">Maya 側を入れる</a>）。</li>
+  </ul>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <p>元のソース：<a href="https://github.com/Autodesk/LiveLink">Autodesk/LiveLink</a>（タグ v2.6.0、MIT ライセンス）。Autodesk・Epic Games とは関係のない、個人が直した版です。</p>
+  <p>版：v2.6.0-ue58fix1（UE 5.8.2 用ビルド、BuildId 55116800）。説明書：2026-12-12。</p>
+</div></footer>
+
+<div id="lb" hidden><button id="lbx" aria-label="閉じる">×</button><img alt=""></div>
+<script>
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.querySelectorAll('.shot img').forEach(i=>i.addEventListener('click',()=>{li.src=i.src;li.alt=i.alt;lb.hidden=false;}));
+lb.addEventListener('click',e=>{if(e.target!==li)lb.hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.hidden=true;});
+</script>
+</body>
+</html>

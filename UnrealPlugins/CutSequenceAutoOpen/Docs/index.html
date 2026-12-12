@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut Sequence Auto Open 使い方</title>
+<meta name="claude:search" content="Unreal Engine 5 のエディター用プラグイン「Cut Sequence Auto Open」の使い方の説明書。ビューポートのカメラを切り替えると、組にしたレベルシーケンスがシーケンサーで開く仕組みと、カメラとシーケンスの対応表の作り方を、番号付きの枠を重ねた実際のスクリーンショットで順に説明する。プラグインのマニュアル、導入ガイド、ユーザーガイドにあたるページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた手順書。結論から、短い文で。
+   IDEA: UE エディターの中のガイド付きツアー。実際の画面に番号付きの枠を重ねる。
+   PICTURE: 冒頭は、カメラを切り替えてシーケンスが開いた瞬間の実画面に 3 つの枠。
+   COLOUR and TYPE: UE の炭色の帯、選択の青、枠は珊瑚色。Noto Sans JP。
+   LAYOUT: 1 カラムの手順。図の下に番号の説明。狭い画面でも図は全幅。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#17191d,#e8e9ed);--mute:light-dark(#585d68,#a3a8b3);--line:light-dark(#e2e4e9,#2b2e35);--panel:light-dark(#f3f4f7,#1b1d21);--ue:light-dark(#0060c2,#5aaaff);--call:#ff3d6e;--red:light-dark(#c4262d,#ff6b70);--yel:light-dark(#7d5a00,#f2c94c);--grn:light-dark(#1f7a35,#5fd57a);--code:light-dark(#f1f2f5,#1d2025)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans JP",system-ui,"Yu Gothic UI","Hiragino Sans",sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{background:#1c1d20;color:#eef0f3;padding:clamp(28px,4vw,56px) 0 clamp(26px,3vw,44px)}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.08;font-weight:900;margin:0 0 14px;text-wrap:balance}
+.hero .lead{font-size:17px;max-width:46em;margin:0 0 16px;color:#d6d9df}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0;list-style:none}
+.chips li{border:1px solid #3b3e45;border-radius:999px;padding:2px 12px;font-size:14px;color:#cdd0d6}
+.hero figcaption{color:#aeb3bb}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:#27292e;border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.6;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0a6fd8;color:#fff;font-weight:700;font-size:14px;margin-right:8px}
+nav.toc{background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav.toc .wrap{display:flex;gap:4px 16px;overflow-x:auto;white-space:nowrap;padding-block:8px;scrollbar-width:none}
+nav.toc .wrap::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;color:var(--ue);text-decoration:none;font-size:14px;padding:8px 0}
+nav.toc a:hover{text-decoration:underline}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+section{padding:clamp(30px,4vw,54px) 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 14px;font-weight:900;text-wrap:balance}
+h3{font-size:18px;line-height:1.4;margin:30px 0 8px}
+p{margin:0 0 12px;max-width:44em}
+a{color:var(--ue)}
+code,.msg,pre{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.6;margin:8px 0 14px}
+figure{margin:16px 0 26px}
+.shot{position:relative;margin-top:14px;border-radius:8px;box-shadow:0 0 0 1px var(--line),0 6px 22px rgba(0,0,0,.18)}
+.hero .shot{box-shadow:0 0 0 1px #34373d,0 8px 26px rgba(0,0,0,.5)}
+.shot img{display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in}
+.narrow{max-width:620px}.small{max-width:440px}
+.hl{position:absolute;border:3px solid var(--call);border-radius:6px;box-shadow:0 0 0 2px rgba(0,0,0,.55);pointer-events:none}
+.hl::after{content:attr(data-n);position:absolute;left:-14px;top:-14px;width:26px;height:26px;border-radius:50%;background:var(--call);color:#fff;font:700 14px/26px "Noto Sans JP",sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.hl.lf::after{left:-33px;top:50%;margin-top:-13px}
+.hl.rt::after{left:calc(100% + 7px);top:50%;margin-top:-13px}
+.hl.bl::after{left:0;top:calc(100% + 5px)}
+.hl.ab::after{left:0;top:-32px}
+.hl.ac::after{left:50%;margin-left:-13px;top:-32px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:52em}
+ol.key{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;counter-reset:k}
+ol.key li{position:relative;padding-left:36px;max-width:46em;counter-increment:k}
+ol.key li::before{content:counter(k);position:absolute;left:0;top:3px;width:24px;height:24px;border-radius:50%;background:var(--call);color:#fff;font-weight:700;font-size:13px;line-height:24px;text-align:center}
+ol.do{list-style:none;padding:0;margin:0;counter-reset:d}
+ol.do>li{counter-increment:d;position:relative;padding-left:46px;margin:0 0 28px}
+ol.do>li::before{content:counter(d);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:900;text-align:center;line-height:32px}
+ul.plain{margin:6px 0 12px;padding-left:1.2em;max-width:46em}
+ul.plain li{margin:4px 0}
+.note{background:var(--panel);border-radius:10px;padding:12px 16px;margin:14px 0;max-width:46em;font-size:15px}
+.note p:last-child{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 14px}
+th,td{border-bottom:1px solid var(--line);padding:10px 14px 10px 0;text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:700}
+.msg{font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.red{color:var(--red)}.yel{color:var(--yel)}.grn{color:var(--grn)}
+.nw{white-space:nowrap}
+details{border-bottom:1px solid var(--line);padding:12px 0;max-width:52em}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+details p,details ul{margin:10px 0 4px}
+#lb{position:fixed;inset:0;background:rgba(10,10,12,.93);z-index:50;overflow:auto;padding:64px 12px 16px}
+#lb[hidden]{display:none}
+#lb img{display:block;margin:0 auto;max-width:none}
+#lbx{position:fixed;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:26px;line-height:44px;cursor:pointer}
+#lbx:focus-visible,nav.toc a:focus-visible,summary:focus-visible{outline:3px solid var(--ue);outline-offset:2px}
+footer{padding:28px 0 52px;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.hl{animation:pulse 1.6s ease-in-out 2}}
+@keyframes pulse{50%{box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 0 8px rgba(255,61,110,.35)}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.hl{border-width:2px}.hl::after{width:20px;height:20px;font-size:12px;line-height:20px;left:-10px;top:-10px}.hl.lf::after{left:-25px;margin-top:-10px}.hl.rt::after{left:calc(100% + 4px);margin-top:-10px}.hl.bl::after{top:calc(100% + 3px)}.hl.ab::after{top:-24px}.hl.ac::after{margin-left:-10px;top:-24px}ol.do>li{padding-left:0;padding-top:40px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Cut Sequence Auto Open 使い方</h1>
+    <p class="lead">ビューのカメラを切り替えると、そのカメラと組にしたレベルシーケンスが、シーケンサーで自動で開く Unreal Engine エディター用のプラグインです。どのカメラでどのシーケンスを開くかは、専用の窓の表で決めます。</p>
+    <ul class="chips"><li>バージョン 2.1</li><li>UE 5.8.2</li><li>Windows 64bit</li><li>エディター専用</li></ul>
+    <figure>
+      <div class="shot">
+        <img src="m10_toast.png" alt="UE エディターの画面。ビューは Shot010_CAM のカメラの画、下のシーケンサーには LS_Shot010 が開き、右下に Shot010_CAM: opened LS_Shot010 の通知が出ている" width="3840" height="2064">
+        <i class="hl bl" data-n="1" style="left:36.3%;top:10%;width:6.7%;height:2.8%"></i>
+        <i class="hl ab" data-n="2" style="left:55.6%;top:68.3%;width:4.6%;height:2.6%"></i>
+        <i class="hl lf" data-n="3" style="left:81.2%;top:92.9%;width:18.4%;height:4.6%"></i>
+      </div>
+      <figcaption>① ビューのカメラを Shot010_CAM に切り替えると、② 組にしてある LS_Shot010 がシーケンサーで開き、③ 右下に「Shot010_CAM: opened LS_Shot010」と 3 秒出ます。画像を押すと原寸で見られます。</figcaption>
+    </figure>
+    <ol class="steps">
+      <li>表の窓で、シーケンスとカメラを組にする</li>
+      <li>Apply を押す（プロジェクトの設定ファイルに保存）</li>
+      <li>ビューのカメラメニューでカメラを選ぶと、組のシーケンスが開く</li>
+    </ol>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目次"><div class="wrap">
+  <a href="#env">動く環境</a><a href="#install">入れ方</a><a href="#open">窓を開く</a><a href="#window">窓の見方</a><a href="#add-sequence">シーケンスを足す</a><a href="#add-camera">カメラを足す</a><a href="#refused">断られるとき</a><a href="#apply">Apply と保存</a><a href="#use">使う</a><a href="#settings">設定</a><a href="#log">ログ</a><a href="#faq">困ったとき</a><a href="#zip">ZIP の中身</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="env">
+  <h2>動く環境</h2>
+  <table class="stack">
+    <thead><tr><th>項目</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">Unreal Engine</td><td>5.8.2。同梱のビルド済みファイルは 5.8.2 で作り、5.8.2 で動くことを確かめました。</td></tr>
+      <tr><td class="nw">OS</td><td>Windows 64bit（ビルド済みファイルは Win64 だけです）。</td></tr>
+      <tr><td class="nw">種類</td><td>エディター専用。エディターでだけ読み込む設定にしてあり、ゲームのパッケージには入りません。</td></tr>
+      <tr><td class="nw">使う標準機能</td><td>Level Sequence Editor（UE に最初から入っているプラグイン）。</td></tr>
+      <tr><td class="nw">ほかのバージョン</td><td>試していません。ほかのバージョンで使うときは、同梱の <code>Source</code> から C++ をビルドし直す必要があります（C++ プロジェクトをビルドできる環境が要ります）。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="install">
+  <h2>入れ方</h2>
+  <ol class="do">
+    <li><p>UE を閉じます。</p></li>
+    <li>
+      <p>ZIP を展開し、中の <code>CutSequenceAutoOpen</code> フォルダーを、プロジェクトの <code>Plugins</code> フォルダーにそのまま入れます。<code>Plugins</code> フォルダーが無いときは、<code>.uproject</code> と同じ場所に作ります。</p>
+<pre>MyProject/
+├─ MyProject.uproject
+├─ Content/
+└─ Plugins/
+   └─ CutSequenceAutoOpen/
+      ├─ CutSequenceAutoOpen.uplugin
+      ├─ README.txt
+      ├─ LICENSE
+      ├─ Binaries/Win64/
+      └─ Source/</pre>
+    </li>
+    <li><p>プロジェクトを開きます。</p></li>
+    <li>
+      <p>① <b>Edit</b> メニュー → ② <b>Plugins</b> を開きます。</p>
+      <figure class="small">
+        <div class="shot">
+          <img src="m05c_edit_menu.png" alt="Edit メニューを開いた画面。いちばん下に Plugins がある" width="660" height="800">
+          <i class="hl" data-n="1" style="left:1.8%;top:0.3%;width:14.2%;height:5.6%"></i>
+          <i class="hl rt" data-n="2" style="left:14.1%;top:92.3%;width:22.7%;height:5%"></i>
+        </div>
+      </figure>
+      <p>① 検索欄に「Cut Sequence」と入れ、② <b>Cut Sequence Auto Open</b> にチェックが入っていれば準備はできています。③ にバージョン（2.1）と作者（Tora3dcg）が出ます。チェックが無いときは入れて、UE を再起動します。</p>
+      <figure>
+        <div class="shot">
+          <img src="m06c_plugins.png" alt="Plugins の窓で Cut Sequence と検索し、Cut Sequence Auto Open にチェックが入っている。右に Version 2.1 と Tora3dcg" width="2055" height="580">
+          <i class="hl bl" data-n="1" style="left:0.6%;top:0.4%;width:89.9%;height:9.7%"></i>
+          <i class="hl lf" data-n="2" style="left:11.2%;top:75.5%;width:2.6%;height:8.8%"></i>
+          <i class="hl bl" data-n="3" style="left:89.1%;top:62.8%;width:9.8%;height:14%"></i>
+        </div>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section id="open">
+  <h2>表の窓を開く</h2>
+  <p>レベルエディター（レベルを編集する、いちばん大きな窓）の ① <b>Tools</b> メニューにある ② <b>Cut Sequence Auto Open</b> を押します。メニューの検索欄に「Cut」と入れると、すぐ見つかります（下の図はその状態です）。</p>
+  <figure class="narrow">
+    <div class="shot">
+      <img src="m01_tools_menu.png" alt="Tools メニューの検索欄に Cut と入れ、Cut Sequence Auto Open が出ている" width="1200" height="520">
+      <i class="hl" data-n="1" style="left:36.7%;top:0.4%;width:9.3%;height:9%"></i>
+      <i class="hl lf" data-n="2" style="left:40.5%;top:30.8%;width:25.5%;height:7.7%"></i>
+    </div>
+  </figure>
+  <div class="note"><p>Niagara エディターなど、ほかのアセットエディターの窓の Tools メニューには出ません。レベルエディターの窓の Tools メニューを開いてください。</p></div>
+</section>
+
+<section id="window">
+  <h2>表の窓の見方</h2>
+  <p>1 行が 1 つのレベルシーケンスです。右側に、そのシーケンスを開くカメラを並べます。図の番号は 2 行目（LS_Shot020、カメラ 2 台）に付けています。1 台のカメラは 1 つの行にしか入れられません。表を変えても、<b>Apply</b> を押すまでは使われません。</p>
+  <figure>
+    <div class="shot">
+      <img src="m02_window.png" alt="Cut Sequence Auto Open の表の窓。左に LS_Shot010 などのシーケンス、右に Shot010_CAM などのカメラ、下に Add Sequence と Apply" width="2376" height="1470">
+      <i class="hl bl" data-n="1" style="left:1.2%;top:23.3%;width:23.5%;height:2.9%"></i>
+      <i class="hl bl" data-n="2" style="left:25.4%;top:23.3%;width:3.8%;height:2.9%"></i>
+      <i class="hl ac" data-n="3" style="left:30.9%;top:23.3%;width:58.8%;height:6.3%"></i>
+      <i class="hl rt" data-n="4" style="left:30.9%;top:30.1%;width:10.4%;height:2.9%"></i>
+      <i class="hl bl" data-n="5" style="left:90.1%;top:23.3%;width:4%;height:6.3%"></i>
+      <i class="hl bl" data-n="6" style="left:94.8%;top:23.3%;width:4%;height:2.9%"></i>
+      <i class="hl rt" data-n="7" style="left:0.7%;top:95.7%;width:11.6%;height:3.2%"></i>
+      <i class="hl lf" data-n="8" style="left:93.8%;top:95.7%;width:5.5%;height:3.2%"></i>
+    </div>
+  </figure>
+  <ol class="key">
+    <li><b>シーケンス</b>：開くレベルシーケンス。▼ で選びます。</li>
+    <li><b>←</b> はコンテンツブラウザーで選んでいるシーケンスを入れます。フォルダーと虫眼鏡の印は、そのシーケンスをコンテンツブラウザーで見せます。</li>
+    <li><b>カメラ</b>：この行のシーケンスを開くカメラ。1 行にいくつでも入れられます。</li>
+    <li><b>Add Camera</b>：この行にカメラの欄を 1 つ足します。</li>
+    <li><b>−</b>：そのカメラを行から外します。</li>
+    <li><b>ごみ箱</b>：行ごと（シーケンスとカメラ）消します。</li>
+    <li><b>Add Sequence</b>：表のいちばん下に新しい行を足します。</li>
+    <li><b>Apply</b>：表を使い始め、プロジェクトに保存します。</li>
+  </ol>
+</section>
+
+<section id="add-sequence">
+  <h2>シーケンスを足す</h2>
+  <ol class="do">
+    <li>
+      <p>② <b>Add Sequence</b> を押します。表のいちばん下に ① 空の行（None と Choose a camera...）ができ、③ 黄色で「Changes are not applied yet. Press Apply.」（まだ使われていません）と出ます。</p>
+      <figure>
+        <div class="shot">
+          <img src="m03c_new_row.png" alt="表のいちばん下に None と Choose a camera... の空の行ができ、下に黄色の文字が出ている" width="2382" height="388">
+          <i class="hl ab" data-n="1" style="left:1.2%;top:47.2%;width:96.6%;height:26.6%"></i>
+          <i class="hl lf" data-n="2" style="left:0.8%;top:82.2%;width:11.7%;height:12%"></i>
+          <i class="hl rt" data-n="3" style="left:12.9%;top:82.8%;width:22.2%;height:10.6%"></i>
+        </div>
+      </figure>
+    </li>
+    <li>
+      <p>① None の ▼ を押し、② 検索欄にシーケンスの名前を入れて、③ 一覧から選びます。コンテンツブラウザーでシーケンスを選んでから、行の ← を押しても入ります。</p>
+      <figure class="narrow">
+        <div class="shot">
+          <img src="m04c_sequence_picker.png" alt="None の欄を押して開いた一覧。検索欄に LS_Shot0 と入れ、LS_Shot010 から LS_Shot070 が並んでいる" width="1010" height="1060">
+          <i class="hl bl" data-n="1" style="left:3.4%;top:92.1%;width:55.2%;height:4%"></i>
+          <i class="hl" data-n="2" style="left:5.3%;top:33.6%;width:45.5%;height:4.2%"></i>
+          <i class="hl" data-n="3" style="left:4.8%;top:44.3%;width:55%;height:45.5%"></i>
+        </div>
+      </figure>
+      <p>同じシーケンスがほかの行にもうあるときは、入らずに理由が出ます（<a href="#refused">断られるとき</a>）。</p>
+    </li>
+  </ol>
+</section>
+
+<section id="add-camera">
+  <h2>カメラを足す</h2>
+  <ol class="do">
+    <li>
+      <p>行の ② <b>Choose a camera...</b> を押すと、今開いているレベルのカメラ（シネカメラを含む）が並びます。押せばその行に入ります。① 名前の後ろの印で、どこで使っているかが分かります。</p>
+      <figure>
+        <div class="shot">
+          <img src="m07c_camera_list.png" alt="カメラの一覧。Shot010_CAM (used by LS_Shot010) のように、ほかの行で使っているカメラに印が付いている。どの行にも入れていない Shot090_CAM には印が無い" width="1682" height="620">
+          <i class="hl rt" data-n="1" style="left:2.6%;top:6.3%;width:33.9%;height:85%"></i>
+          <i class="hl lf" data-n="2" style="left:2.2%;top:91.6%;width:81.8%;height:7.4%"></i>
+        </div>
+      </figure>
+      <table class="stack">
+        <thead><tr><th>一覧の印</th><th>意味</th></tr></thead>
+        <tbody>
+          <tr><td class="msg">(used by LS_Shot010)</td><td>ほかの行（この例では LS_Shot010）で使っているカメラです。選ぶと断られます。</td></tr>
+          <tr><td class="msg">(in this row)</td><td>この行にもう入っているカメラです。</td></tr>
+          <tr><td class="msg">印なし</td><td>まだどの行にも入っていないカメラです（図の Shot090_CAM）。</td></tr>
+          <tr><td class="msg">(not in the open level)</td><td>表には入っているカメラですが、そのカメラのあるレベルを今は開いていません。カメラの欄に出ます。対応は消えません。</td></tr>
+        </tbody>
+      </table>
+    </li>
+    <li><p>1 つのシーケンスに 2 台目、3 台目のカメラを入れるときは、その行の <b>Add Camera</b> で欄を足し、同じように選びます。外すときは、その欄の <b>−</b> を押します。</p></li>
+  </ol>
+</section>
+
+<section id="refused">
+  <h2>断られるとき</h2>
+  <p>同じシーケンスを 2 つの行に入れようとしたり、1 台のカメラを 2 つのシーケンスに入れようとしたりすると、窓のいちばん下に赤い文字で理由が出て、その操作は入りません。</p>
+  <figure>
+    <div class="shot">
+      <img src="m12c_sequence_refused.png" alt="新しい行で LS_Shot050 を選んだが None のまま。下に赤い文字で LS_Shot050 already has a row (row 5) と出ている" width="1200" height="214">
+      <i class="hl bl" data-n="1" style="left:2.6%;top:6%;width:46.8%;height:21%"></i>
+      <i class="hl ab" data-n="2" style="left:26%;top:57%;width:71%;height:19%"></i>
+    </div>
+    <figcaption>5 行目にある LS_Shot050 を、新しい行で選んだとき。① シーケンスは None のまま入らず、② 理由が出ます。</figcaption>
+  </figure>
+  <figure>
+    <div class="shot">
+      <img src="m13c_camera_refused.png" alt="新しい行で Shot010_CAM を選んだが Choose a camera... のまま。下に赤い文字で Shot010_CAM is already used by LS_Shot010 と出ている" width="1800" height="214">
+      <i class="hl bl" data-n="1" style="left:41%;top:6%;width:58.6%;height:21%"></i>
+      <i class="hl ab" data-n="2" style="left:17.3%;top:57%;width:81.4%;height:19%"></i>
+    </div>
+    <figcaption>LS_Shot010 の行で使っている Shot010_CAM を、新しい行で選んだとき。① カメラは入らず、② 理由が出ます。</figcaption>
+  </figure>
+  <h3>窓に出る文の一覧</h3>
+  <p>文の中のシーケンス名・カメラ名・行の番号は、図の例のものです。</p>
+  <table class="stack">
+    <thead><tr><th>出る文</th><th>意味</th><th>直し方</th></tr></thead>
+    <tbody>
+      <tr><td class="msg red">LS_Shot050 already has a row (row 5). Add the cameras to that row.</td><td>そのシーケンスは 5 行目にもうあります。</td><td>5 行目の Add Camera でカメラを足します。</td></tr>
+      <tr><td class="msg red">Shot010_CAM is already used by LS_Shot010. A camera can open only one sequence: remove it from LS_Shot010 first.</td><td>そのカメラは LS_Shot010 の行に入っています。</td><td>先に LS_Shot010 の行で、そのカメラの − を押して外します。</td></tr>
+      <tr><td class="msg red">Shot010_CAM is already in this row.</td><td>同じ行に同じカメラは 2 回入りません。</td><td>そのままで構いません。</td></tr>
+      <tr><td class="msg red">Row 3 has cameras but no sequence. Choose a sequence or remove the row. Nothing was applied.</td><td>Apply のとき、3 行目にカメラだけがあり、シーケンスが空でした。何も反映されていません。</td><td>シーケンスを選ぶか、ごみ箱で行を消してから、もう一度 Apply。</td></tr>
+      <tr><td class="msg red">LS_Shot050 is in rows 2 and 5. Keep one row. Nothing was applied.</td><td>Apply のとき、同じシーケンスが 2 つの行にありました。何も反映されていません。</td><td>1 つの行にまとめてから、もう一度 Apply。</td></tr>
+      <tr><td class="msg red">Shot010_CAM is in both LS_Shot010 and LS_Shot020. A camera can open only one sequence. Nothing was applied.</td><td>Apply のとき、1 台のカメラが 2 つの行にありました。何も反映されていません。</td><td>どちらかの行から外してから、もう一度 Apply。</td></tr>
+      <tr><td class="msg red">Applied for this session, but Config/DefaultEditor.ini could not be written (is it read-only?).</td><td>UE を閉じるまでは使えますが、保存できませんでした。</td><td><code>Config/DefaultEditor.ini</code> の読み取り専用を外し（バージョン管理ならチェックアウトし）、もう一度 Apply。</td></tr>
+      <tr><td class="msg yel">Changes are not applied yet. Press Apply.</td><td>表を変えましたが、まだ使われていません。</td><td>Apply を押します。</td></tr>
+      <tr><td class="msg grn">Applied: 8 sequences, 11 cameras. Saved in Config/DefaultEditor.ini.</td><td>表を使い始め、保存しました。</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="apply">
+  <h2>Apply と保存</h2>
+  <p>窓の右下の <b>Apply</b>（<a href="#window">窓の見方</a>の ⑧）を押すと、表がすぐ使われ、プロジェクトの <code>Config/DefaultEditor.ini</code> に保存されます。① 緑の文字で、保存した行とカメラの数が出ます。</p>
+  <figure>
+    <div class="shot">
+      <img src="m14c_applied.png" alt="Apply を押したあと。下に緑の文字で Applied: 8 sequences, 11 cameras. Saved in Config/DefaultEditor.ini. と出ている" width="1200" height="276">
+      <i class="hl ab" data-n="1" style="left:26%;top:73.5%;width:71%;height:19%"></i>
+    </div>
+  </figure>
+  <ul class="plain">
+    <li>次に UE を開いたときも、同じ表が使われます。</li>
+    <li>この ini をバージョン管理に入れれば、チームの全員が同じ表を使えます。</li>
+    <li>シーケンスもカメラも空の行は、保存のときに捨てられます。</li>
+    <li>Apply を押さずに窓を閉じると、その変更は捨てられます（確認は出ません）。</li>
+  </ul>
+  <h3>ini に書かれる形</h3>
+<pre>[/Script/CutSequenceAutoOpen.CutSequenceAutoOpenTable]
++Entries=(Sequence="/Game/Cinematics/LS_Shot020.LS_Shot020",Cameras=("/Game/Maps/L_Demo.L_Demo:PersistentLevel.CineCameraActor_1","/Game/Maps/L_Demo.L_Demo:PersistentLevel.CineCameraActor_2"))</pre>
+  <p>カメラは「レベルのパス」と「アクターの内部名（<code>CineCameraActor_1</code> など）」で保存されます。アウトライナーでカメラの表示名を変えても、対応は切れません。レベルを複製したときは、複製したレベルのカメラは表に入っていないので、入れ直してください。</p>
+</section>
+
+<section id="use">
+  <h2>使う</h2>
+  <ol class="do">
+    <li>
+      <p>ビューの左上の ① カメラメニュー（Perspective や、カメラの名前が書かれた所）を押し、② <b>Cameras</b> から ③ 表に入れたカメラを選びます。</p>
+      <figure class="narrow">
+        <div class="shot">
+          <img src="m08c_camera_menu.png" alt="ビューの Perspective メニューを開き、Cameras の中に Shot010_CAM から Shot090_CAM までのカメラが並んでいる" width="1000" height="1000">
+          <i class="hl" data-n="1" style="left:1.8%;top:1.3%;width:22.3%;height:4.8%"></i>
+          <i class="hl" data-n="2" style="left:1.8%;top:22%;width:58%;height:4.8%"></i>
+          <i class="hl lf" data-n="3" style="left:61.8%;top:30%;width:36.8%;height:4.4%"></i>
+        </div>
+      </figure>
+    </li>
+    <li>
+      <p>そのカメラの行のシーケンスがシーケンサーで開き、右下にこの通知が 3 秒出ます（ページの冒頭の画面がその様子です）。</p>
+      <figure class="small">
+        <div class="shot"><img src="m10c_toast.png" alt="右下の通知 Shot010_CAM: opened LS_Shot010" width="710" height="101"></div>
+      </figure>
+    </li>
+  </ol>
+  <div class="note">
+    <p><b>開くとき・開かないとき</b></p>
+    <ul class="plain">
+      <li>開くのは、ビューのカメラを新しく切り替えたときです。UE を開いた時点ですでにカメラを見ていたビューでは、何も開きません。</li>
+      <li>そのシーケンスがもう開いているときは、開き直しません。</li>
+      <li>シーケンサーのカメラカット（Camera Cuts）でビューのカメラが変わったときは開きません。</li>
+      <li>プレイ中・シミュレート中は動きません。</li>
+      <li>表に無いカメラを選んだときは、何も起きません。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="settings">
+  <h2>設定</h2>
+  <p>① <b>Edit</b> メニュー → ② <b>Editor Preferences</b> を開き、③ 検索欄に「Auto Open」と入れると、④ このプラグインの設定が出ます。</p>
+  <figure class="small">
+    <div class="shot">
+      <img src="m05c_edit_menu.png" alt="Edit メニューの Editor Preferences" width="660" height="800">
+      <i class="hl" data-n="1" style="left:1.8%;top:0.3%;width:14.2%;height:5.6%"></i>
+      <i class="hl rt" data-n="2" style="left:14.1%;top:75.8%;width:45.5%;height:5%"></i>
+    </div>
+  </figure>
+  <figure>
+    <div class="shot">
+      <img src="m11c_prefs.png" alt="Editor Preferences で Auto Open と検索し、Plugins - Cut Sequence Auto Open の Enabled、Check Interval Seconds 0.25、Show Notifications が出ている" width="1130" height="482">
+      <i class="hl" data-n="3" style="left:0.4%;top:0.4%;width:99.2%;height:10%"></i>
+      <i class="hl lf" data-n="4" style="left:0.4%;top:65.8%;width:99.2%;height:33.8%"></i>
+    </div>
+  </figure>
+  <table class="stack">
+    <thead><tr><th>項目</th><th>はたらき</th><th class="nw">最初の値</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">Enabled</td><td>オンのとき、カメラを切り替えるとシーケンスを開きます。オフにすると止まります。オンに戻しても、その時点で見ているカメラでは開きません。</td><td>オン</td></tr>
+      <tr><td class="nw">Check Interval Seconds</td><td>ビューのカメラを確かめる間隔（秒）。0.05〜2.0 の間で決めます。</td><td>0.25</td></tr>
+      <tr><td class="nw">Show Notifications</td><td>シーケンスを開いたときに、右下へ通知を出します。</td><td>オン</td></tr>
+    </tbody>
+  </table>
+  <p>この設定は人ごとに保存され（プロジェクトの <code>Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini</code>）、チームには共有されません。チームで共有されるのは表だけです。</p>
+</section>
+
+<section id="log">
+  <h2>ログ</h2>
+  <p>Output Log（Window メニュー → Output Log、または画面の下の Output Log）の検索欄に <code>LogCutSequenceAutoOpen</code> と入れると、このプラグインの記録だけが見られます。</p>
+  <figure>
+    <div class="shot"><img src="m15c_output_log.png" alt="Output Log の検索欄に LogCutSequenceAutoOpen と入れ、LogCutSequenceAutoOpen の行だけが並んでいる" width="2300" height="270"></div>
+  </figure>
+  <table class="stack">
+    <thead><tr><th>ログの文</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td class="msg">Cut Sequence Auto Open: watching the level viewports' cameras (8 sequences in the table).</td><td>UE を開いたとき。表にある行の数が出ます。</td></tr>
+      <tr><td class="msg">Camera Shot010_CAM: opened LS_Shot010.</td><td>シーケンスを開きました。</td></tr>
+      <tr><td class="msg">Camera Shot010_CAM: LS_Shot010 is already open.</td><td>もう開いていたので、何もしませんでした。</td></tr>
+      <tr><td class="msg">Camera Shot090_CAM is not in the table; nothing opened.</td><td>表に無いカメラでした。</td></tr>
+      <tr><td class="msg">Camera Shot010_CAM: /Game/... could not be loaded; nothing opened.</td><td>表のシーケンスが見つかりませんでした（消した・移したなど）。</td></tr>
+      <tr><td class="msg">Table window: ...</td><td>表の窓に出した文と同じものです。</td></tr>
+    </tbody>
+  </table>
+  <p>カメラ名・シーケンス名は例です。</p>
+</section>
+
+<section id="faq">
+  <h2>困ったとき</h2>
+  <details>
+    <summary>カメラを切り替えても、シーケンスが開かない</summary>
+    <ul class="plain">
+      <li>まず Output Log を <code>LogCutSequenceAutoOpen</code> で絞って見ます。</li>
+      <li>「is not in the table」と出ていれば、そのカメラが表にありません。表に入れて Apply を押します。</li>
+      <li>「could not be loaded」と出ていれば、シーケンスが消えたか移っています。表のシーケンスを選び直して Apply を押します。</li>
+      <li>何も出ていなければ、Editor Preferences の Enabled がオンか、プレイ中・シミュレート中でないかを確かめます。</li>
+      <li>表を変えたあと Apply を押したかも確かめます（黄色の文字が出ていれば、まだです）。</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Tools メニューに Cut Sequence Auto Open が無い</summary>
+    <p>レベルエディターの窓の Tools メニューを開いているか確かめます。ほかのアセットエディターの窓には出ません。それでも無いときは、Edit → Plugins でプラグインにチェックが入っているかを確かめます。</p>
+  </details>
+  <details>
+    <summary>カメラの一覧に、入れたいカメラが出ない</summary>
+    <p>一覧には、今開いているレベルのカメラだけが出ます。そのカメラのあるレベルを開いてから、表の窓を開き直します。</p>
+  </details>
+  <details>
+    <summary>Apply すると「could not be written (is it read-only?)」と出る</summary>
+    <p><code>Config/DefaultEditor.ini</code> が読み取り専用です。読み取り専用を外すか、バージョン管理でチェックアウトしてから、もう一度 Apply を押します。それまでの表は、UE を閉じるまでは使われます。</p>
+  </details>
+  <details>
+    <summary>通知を出したくない／一時的に止めたい</summary>
+    <p>Editor Preferences の Show Notifications をオフにすると、通知だけが出なくなります。Enabled をオフにすると、シーケンスを開くこと自体が止まります。</p>
+  </details>
+  <details>
+    <summary>UE 5.8.2 以外で使いたい</summary>
+    <p>同梱のビルド済みファイルは 5.8.2 用です。ほかのバージョンでは試していません。同梱の <code>Source</code> から、そのバージョンで C++ をビルドし直す必要があります。</p>
+  </details>
+</section>
+
+<section id="zip">
+  <h2>ZIP の中身</h2>
+<pre>CutSequenceAutoOpen_2.1_UE5.8.2_Win64.zip
+└─ CutSequenceAutoOpen/
+   ├─ CutSequenceAutoOpen.uplugin        プラグインの情報（バージョン 2.1）
+   ├─ README.txt                         入れ方の要点と、このページの場所
+   ├─ LICENSE                            ライセンス（MIT）
+   ├─ Binaries/Win64/
+   │  ├─ UnrealEditor-CutSequenceAutoOpen.dll   UE 5.8.2 用のビルド済み本体
+   │  └─ UnrealEditor.modules
+   └─ Source/CutSequenceAutoOpen/        C++ のソース（ビルドし直すとき）</pre>
+  <p>デバッグ用の <code>.pdb</code> と、ビルドの途中ファイル（<code>Intermediate</code>）は入れていません。</p>
+  <p>ライセンス：MIT（同梱の <code>LICENSE</code>、Copyright (c) 2026 Tora3dcg）。</p>
+</section>
+
+</main>
+
+<footer><div class="wrap">Cut Sequence Auto Open 2.1（2026-12-09）。画面はすべて UE 5.8.2 の実際のスクリーンショットです。説明のために作った試しのプロジェクト（MyProject、レベル L_Demo、シーケンス LS_Shot010〜LS_Shot090、カメラ Shot010_CAM など）で撮りました。</div></footer>
+
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="画像を原寸で表示"><button id="lbx" type="button" aria-label="閉じる">×</button><img id="lbi" alt=""></div>
+
+<script>
+{
+  const lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbx=document.getElementById('lbx');
+  let back=null;
+  const open=img=>{back=img;lbi.src=img.currentSrc||img.src;lbi.alt=img.alt;lb.hidden=false;document.body.style.overflow='hidden';lbx.focus()};
+  const close=()=>{lb.hidden=true;lbi.removeAttribute('src');document.body.style.overflow='';if(back)back.focus({preventScroll:true})};
+  for(const img of document.querySelectorAll('.shot img')){img.tabIndex=0;img.addEventListener('click',()=>open(img));img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(img)}})}
+  lbx.addEventListener('click',close);
+  lb.addEventListener('click',e=>{if(e.target===lb)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!lb.hidden)close()});
+}
+</script>
+</body>
+</html>

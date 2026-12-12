@@ -1,0 +1,59 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "2.6.0",
+	"FriendlyName": "Maya Live Link",
+	"Description": "Maya Live Link allows streaming of animated data into the Unreal Editor",
+	"Category": "Animation",
+	"CreatedBy": "Autodesk, Inc.",
+	"CreatedByURL": "https://www.autodesk.com",
+	"DocsURL": "https://help.autodesk.com/view/MAYAUL/2026/ENU/?guid=UnrealLiveLink_unreal_livelink_landing_html",
+	"MarketplaceURL": "",
+	"SupportURL": "https://forums.autodesk.com/t5/unreal-live-link-for-maya-forum/bd-p/6143",
+	"EngineVersion": "5.8.0",
+	"CanContainContent": false,
+	"Installed": true,
+	"Modules": [
+		{
+			"Name": "MayaLiveLink",
+			"Type": "Editor",
+			"LoadingPhase": "PreDefault"
+		},
+		{
+			"Name": "MayaLiveLinkTimelineSync",
+			"Type": "Editor",
+			"LoadingPhase": "PreDefault"
+		},
+		{
+			"Name": "MayaLiveLinkInterface",
+			"Type": "Editor",
+			"LoadingPhase": "PreDefault"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "LiveLink",
+			"Enabled": true
+		},
+		{
+			"Name": "LiveLinkCamera",
+			"Enabled": true
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true
+		},
+		{
+			"Name": "LevelSequenceEditor",
+			"Enabled": true
+		},
+		{
+			"Name": "SequencerScripting",
+			"Enabled": true
+		},
+		{
+			"Name": "AnimationData",
+			"Enabled": true
+		}
+	]
+}

@@ -1,0 +1,26 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "ClaudeEditorTools",
+	"Description": "AI アシスタントが、マウスやキーボードを使わずに API でエディターを操作するための MCP の道具（Toolset）。",
+	"Category": "Other",
+	"CreatedBy": "MidtermAnimation",
+	"EditorOnly": true,
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "ClaudeEditorTools",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"TargetAllowList": ["Editor"]
+		}
+	],
+	"Plugins": [
+		{ "Name": "ToolsetRegistry", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true },
+		{ "Name": "LevelSequenceEditor", "Enabled": true },
+		{ "Name": "UVEditor", "Enabled": true },
+		{ "Name": "ControlRig", "Enabled": true }
+	]
+}
